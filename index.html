@@ -1,0 +1,1123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>自然选择是筛出来的，不是想出来的</title>
+<meta name="description" content="一个能亲手玩的自然选择实验：把环境色翻到对侧，跑 60 代，看虫群颜色是被筛出来的。">
+<meta name="theme-color" content="#F4F6F8">
+<meta name="color-scheme" content="light">
+<meta property="og:type" content="website">
+<meta property="og:title" content="虫子的体色，是“努力”还是“被筛”？">
+<meta property="og:description" content="先猜一个数，再亲手跑 60 代：80 只虫子的颜色，为什么整群一起搬家。">
+<meta property="og:url" content="https://haci-alt.github.io/science-prototypes/">
+<meta property="og:image" content="https://haci-alt.github.io/science-prototypes/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="虫子的体色，是“努力”还是“被筛”？——页面题头">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23F4F6F8'/%3E%3Cellipse cx='32' cy='33' rx='16' ry='10' fill='%232563EB'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:#F4F6F8; --surface:#FFFFFF; --surface-2:#FAFBFC;
+  --ink:#0B1220; --ink2:#414B5A; --dim:#6B7480; --dim2:#98A1AE;
+  --line:#E6E9EE; --line2:#D5DAE2; --track:#E8EBF0;
+  --acc:#2563EB; --acc-hover:#1D4ED8; --acc-soft:#EEF3FF;
+  --ok:#0E7C4A; --navy:#1F3A5F;
+  --shadow-sm:0 1px 2px rgba(11,18,32,.05);
+  --shadow-md:0 1px 3px rgba(11,18,32,.06),0 14px 32px -18px rgba(11,18,32,.28);
+  --r:16px;
+  --sans:"Inter","SF Pro Text","Segoe UI Variable Text","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  --mono:"SF Mono","JetBrains Mono","Cascadia Mono","Consolas",ui-monospace,monospace;
+}
+
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  margin:0;color:var(--ink);font-family:var(--sans);font-size:15.5px;line-height:1.7;
+  background:radial-gradient(1100px 520px at 50% -240px,#E8EFFF 0%,rgba(232,239,255,0) 72%),var(--bg);
+  -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
+  font-feature-settings:"kern" 1,"liga" 1,"cv11" 1;
+}
+::selection{background:rgba(37,99,235,.16)}
+b,strong{font-weight:650}
+.hidden{display:none !important}
+
+/* ---------- 顶部导航 ---------- */
+.nav{position:sticky;top:0;z-index:30;background:rgba(244,246,248,.82);
+  backdrop-filter:saturate(180%) blur(14px);-webkit-backdrop-filter:saturate(180%) blur(14px);
+  border-bottom:1px solid var(--line)}
+.nav-inner{max-width:1200px;margin:0 auto;padding:0 24px;height:62px;
+  display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:11px;min-width:0}
+.mark{flex:0 0 auto;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;
+  background:linear-gradient(150deg,#4B86F7,#1D4ED8);
+  box-shadow:0 1px 2px rgba(29,78,216,.35),inset 0 1px 0 rgba(255,255,255,.28)}
+.mark svg{display:block;width:17px;height:17px}
+.brand-txt{display:flex;flex-direction:column;line-height:1.18;min-width:0}
+.brand-txt b{font-size:13.5px;letter-spacing:-.01em;font-weight:650;color:var(--ink)}
+.brand-txt i{font-style:normal;font-family:var(--mono);font-size:9.5px;letter-spacing:.15em;
+  text-transform:uppercase;color:var(--dim)}
+.nav-actions{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.nav-chip{font-family:var(--mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;
+  color:var(--dim);border:1px solid var(--line2);border-radius:999px;padding:5px 10px;
+  background:rgba(255,255,255,.65)}
+
+/* ---------- 版心 ---------- */
+.page{max-width:1120px;margin:0 auto;padding:0 24px 148px}
+
+/* ---------- 题头 ---------- */
+.hero{padding:52px 0 26px;border-bottom:1px solid var(--line)}
+.eyebrow{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:10.5px;
+  letter-spacing:.16em;text-transform:uppercase;color:var(--acc);font-weight:600}
+.eyebrow::before{content:"";width:18px;height:1px;background:var(--acc);opacity:.7}
+h1{font-size:clamp(30px,4.4vw,48px);line-height:1.12;letter-spacing:-.034em;
+  font-weight:700;margin:16px 0 14px;word-break:keep-all;text-wrap:balance}
+.lede{font-size:17px;line-height:1.65;color:var(--ink2);max-width:60ch}
+.hint{font-size:12.5px;line-height:1.8;color:var(--dim);max-width:72ch;margin-top:12px}
+.meta-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:22px}
+.meta{display:inline-flex;align-items:baseline;gap:6px;background:var(--surface);
+  border:1px solid var(--line);border-radius:999px;padding:5px 12px;box-shadow:var(--shadow-sm)}
+.meta i{font-style:normal;font-size:11px;color:var(--dim)}
+.meta b{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:600}
+.meta-note{font-size:11.5px;color:var(--dim2);margin-left:4px}
+
+/* ---------- 卡片 ---------- */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:22px 24px;margin-top:16px;box-shadow:var(--shadow-sm)}
+.p-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:18px}
+.idx{flex:0 0 auto;width:26px;height:26px;border-radius:8px;background:var(--acc-soft);
+  color:var(--acc);font-family:var(--mono);font-size:11px;font-weight:600;
+  display:grid;place-items:center}
+.p-title{display:flex;flex-direction:column;gap:2px;padding-top:1px;min-width:0}
+.p-title b{font-size:14px;font-weight:650;letter-spacing:-.01em}
+.p-title i{font-style:normal;font-size:12px;color:var(--dim)}
+
+/* ---------- 按钮 ---------- */
+.btn{appearance:none;-webkit-appearance:none;font-family:inherit;font-size:14px;font-weight:600;
+  letter-spacing:-.005em;border-radius:10px;border:1px solid transparent;padding:0 18px;
+  min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  cursor:pointer;white-space:nowrap;transition:background .16s,border-color .16s,color .16s,box-shadow .16s,transform .08s}
+.btn-primary{background:var(--acc);color:#fff;
+  box-shadow:0 1px 2px rgba(29,78,216,.32),inset 0 1px 0 rgba(255,255,255,.18)}
+.btn-primary:hover:not(:disabled){background:var(--acc-hover)}
+.btn-primary:active:not(:disabled){transform:translateY(1px)}
+.btn-ghost{background:var(--surface);color:var(--ink);border-color:var(--line2);box-shadow:var(--shadow-sm)}
+.btn-ghost:hover:not(:disabled){background:var(--surface-2);border-color:#C3CAD5}
+.btn-ghost.on{background:var(--acc-soft);border-color:#BFD4FF;color:var(--acc-hover)}
+.btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+.btn-lg{min-height:48px;padding:0 24px;font-size:14.5px}
+.proj-btn{min-height:34px;padding:0 12px;font-size:12px;border-radius:9px}
+.proj-btn[aria-pressed="true"]{background:var(--acc-soft);border-color:#BFD4FF;color:var(--acc-hover)}
+
+button:focus-visible,summary:focus-visible{outline:none;
+  box-shadow:0 0 0 1px var(--acc),0 0 0 4px rgba(37,99,235,.22)}
+
+/* ---------- 先猜 ---------- */
+.guess-row{display:flex;align-items:flex-end;gap:22px;flex-wrap:nowrap}
+.guess-main{flex:1 1 auto;min-width:0}
+.guess-label{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:6px}
+.guess-label span{font-size:12.5px;color:var(--dim)}
+output{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600;
+  font-size:20px;letter-spacing:-.02em;color:var(--ink)}
+.scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;
+  letter-spacing:.06em;color:var(--dim2);margin-top:2px}
+#reveal{flex:0 0 auto;min-width:148px}
+
+/* ---------- 滑块 ---------- */
+input[type=range]{--p:50%;-webkit-appearance:none;appearance:none;width:100%;height:20px;
+  background:transparent;cursor:pointer;margin:4px 0 2px}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:999px;
+  background:linear-gradient(to right,var(--acc) 0 var(--p),var(--track) var(--p) 100%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;
+  margin-top:-6px;border-radius:50%;background:#fff;border:1.5px solid #B9C1CD;
+  box-shadow:0 1px 3px rgba(11,18,32,.18);
+  transition:border-color .15s,box-shadow .15s,transform .1s}
+input[type=range]:hover::-webkit-slider-thumb{border-color:var(--acc);
+  box-shadow:0 1px 3px rgba(11,18,32,.18),0 0 0 4px rgba(37,99,235,.12)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(.95)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{border-color:var(--acc);
+  box-shadow:0 0 0 4px rgba(37,99,235,.2)}
+input[type=range]::-moz-range-track{height:6px;border-radius:999px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:999px;background:var(--acc)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:#fff;
+  border:1.5px solid #B9C1CD;box-shadow:0 1px 3px rgba(11,18,32,.18)}
+input[type=range]:disabled{opacity:.5;cursor:default}
+
+/* ---------- 运行指标 ---------- */
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.metric{background:var(--surface-2);border:1px solid #EDF0F4;border-radius:12px;
+  padding:10px 14px 11px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.m-k{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.m-v{display:flex;align-items:baseline;gap:2px;font-size:24px;line-height:1.15;
+  font-weight:600;letter-spacing:-.025em;min-width:0}
+.m-v b{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:600}
+.m-v i{font-style:normal;font-size:13px;font-weight:500;color:var(--dim)}
+.m-v .dist{color:var(--navy)}
+.chip{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:600;letter-spacing:0}
+.chip i{flex:0 0 auto;width:11px;height:11px;border-radius:50%;
+  border:1px solid rgba(11,18,32,.16);box-shadow:0 0 0 3px rgba(255,255,255,.9)}
+.chip b{font-family:var(--mono);font-size:15px;letter-spacing:-.01em}
+
+.action-bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.action-bar .btn{width:100%}
+
+/* ---------- 舞台 + 直方图 ---------- */
+.arena-grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;
+  margin-top:16px;align-items:start}
+.stage-box, .hist-box{min-width:0}
+.stage-box{position:relative;border-radius:var(--r);overflow:hidden;background:#0B1220;
+  border:1px solid rgba(11,18,32,.1);box-shadow:var(--shadow-md)}
+#stage{display:block;width:100%;height:460px;border:0;background:#0B1220}
+.stage-top{position:absolute;left:0;right:0;top:0;display:flex;justify-content:flex-end;
+  align-items:flex-start;gap:8px;padding:12px 12px 0;pointer-events:none}
+.stage-tag{font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;
+  color:rgba(255,255,255,.84);background:rgba(11,18,32,.4);border:1px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:999px;padding:4px 9px}
+.stage-foot{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:space-between;
+  gap:10px;padding:0 14px 11px;pointer-events:none;font-family:var(--mono);font-size:9.5px;
+  letter-spacing:.12em;color:rgba(255,255,255,.66)}
+.hist-box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:14px 14px 10px;box-shadow:var(--shadow-sm)}
+.hist-title{font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--dim);line-height:1.7;margin-bottom:6px}
+#hist{display:block;width:100%;height:386px;border:0;background:transparent}
+
+/* 画布上的结果徽标 */
+#badge{position:absolute;left:12px;top:12px;z-index:3;pointer-events:none;
+  background:rgba(255,255,255,.97);border:1px solid rgba(11,18,32,.08);border-radius:12px;
+  padding:9px 13px 10px;box-shadow:0 10px 26px -12px rgba(11,18,32,.55);
+  font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);
+  opacity:0;transform:translateY(-6px);transition:opacity .4s ease,transform .4s ease}
+#badge.show{opacity:1;transform:none}
+#badge b{display:block;margin-top:2px;font-family:var(--sans);font-weight:700;font-size:27px;
+  line-height:1.05;letter-spacing:-.03em;color:var(--acc)}
+
+/* ---------- 结果 ---------- */
+.count-title{font-size:19px;font-weight:650;letter-spacing:-.022em;line-height:1.45;
+  margin:0 0 18px;max-width:34ch}
+.cmp{display:flex;flex-direction:column;gap:11px;margin-bottom:14px}
+.cmp-row{display:grid;grid-template-columns:80px minmax(0,1fr) 66px;align-items:center;gap:12px}
+.cmp-k{font-size:12px;color:var(--dim)}
+.cmp-track{height:10px;border-radius:999px;background:#EDF0F4;overflow:hidden}
+.cmp-track i{display:block;height:100%;width:0;border-radius:999px;
+  background:linear-gradient(90deg,#A9C4FA,#2563EB);
+  transition:width .9s cubic-bezier(.22,.61,.36,1)}
+.cmp-track i.ok{background:linear-gradient(90deg,#63C69B,#0E7C4A)}
+.cmp-row b{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:17px;
+  font-weight:600;text-align:right;letter-spacing:-.02em}
+.cmp-row b.ok{color:var(--ok)}
+.result-count{font-size:12.5px;color:var(--dim)}
+.result-count b{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:14px;
+  font-weight:600;color:var(--ink)}
+.res-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+
+/* ---------- 手动参数 ---------- */
+.controls-title{font-size:12.5px;line-height:1.7;color:var(--dim);margin:-6px 0 16px}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.knob{display:flex;flex-direction:column;gap:2px;min-width:0}
+.knob label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;
+  font-size:12px;color:var(--dim)}
+.knob output{font-size:14px;letter-spacing:-.01em}
+
+/* ---------- 为什么 ---------- */
+#why{padding:4px 24px}
+#why summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;
+  padding:18px 0;font-size:13px;font-weight:600;color:var(--ink)}
+#why summary::-webkit-details-marker{display:none}
+#why summary::before{content:"+";flex:0 0 auto;width:18px;height:18px;border-radius:50%;
+  border:1px solid var(--line2);color:var(--acc);font-family:var(--mono);font-size:12px;
+  display:grid;place-items:center;line-height:1}
+#why[open] summary::before{content:"−"}
+.why-body{border-top:1px solid var(--line);padding:16px 0 20px;font-size:14px;
+  line-height:1.85;color:var(--ink2);max-width:70ch}
+.why-body p + p{margin-top:10px}
+
+/* ---------- 你刚发现 ---------- */
+#finding{position:fixed;left:0;right:0;bottom:0;z-index:40;
+  background:rgba(255,255,255,.92);backdrop-filter:saturate(180%) blur(16px);
+  -webkit-backdrop-filter:saturate(180%) blur(16px);
+  border-top:1px solid var(--line);padding:13px 24px;
+  transform:translateY(100%);opacity:0;
+  transition:transform .5s cubic-bezier(.22,.61,.36,1),opacity .4s ease}
+#finding.show{transform:translateY(0);opacity:1}
+#finding .discover{max-width:1120px;margin:0 auto;border-left:3px solid var(--acc);
+  padding:2px 0 2px 14px;font-size:15.5px;font-weight:500;line-height:1.55;color:var(--ink)}
+
+/* ---------- 窄屏 ---------- */
+@media (max-width:900px){
+  .nav-inner{padding:0 18px;height:56px}
+  .page{padding:0 18px 150px}
+  .hero{padding:36px 0 22px}
+  h1{font-size:clamp(27px,7vw,34px);letter-spacing:-.028em}
+  .lede{font-size:15.5px}
+  .hint{font-size:12px}
+  .panel{padding:18px;border-radius:14px}
+  .arena-grid{grid-template-columns:1fr;gap:12px}
+  #stage{height:360px}
+  #hist{height:240px}
+  .hist-box{border-radius:14px}
+  .metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .metric{padding:8px 10px 9px}
+  .m-v{font-size:19px}
+  .m-k{font-size:9px;letter-spacing:.06em}
+  .chip{font-size:13px;gap:6px}
+  .chip b{font-size:13px}
+  .action-bar{grid-template-columns:1fr;gap:8px}
+  .guess-row{flex-direction:column;align-items:stretch;gap:14px}
+  #reveal{width:100%}
+  .controls{grid-template-columns:1fr;gap:14px}
+  .cmp-row{grid-template-columns:66px minmax(0,1fr) 58px;gap:9px}
+  .cmp-row b{font-size:15px}
+  #finding .discover{font-size:14.5px}
+}
+@media (max-width:560px){
+  .nav-chip{display:none}
+}
+
+/* ---------- 投影模式 ---------- */
+body.proj .page{max-width:1240px}
+body.proj h1{font-size:clamp(38px,4.6vw,56px)}
+body.proj .lede{font-size:19px}
+body.proj .hint{font-size:13.5px}
+body.proj .panel{padding:28px 30px}
+body.proj .arena-grid{grid-template-columns:minmax(0,1fr) 400px;gap:16px}
+body.proj #reveal{min-width:200px;font-size:15px}
+body.proj #stage{height:600px}
+body.proj .hist-box{padding:16px 16px 12px}
+body.proj #hist{height:520px}
+body.proj .m-v{font-size:30px}
+body.proj .count-title{font-size:23px}
+body.proj .cmp-row b{font-size:20px}
+body.proj #badge b{font-size:32px}
+body.proj #finding .discover{font-size:20px}
+@media (max-width:960px){
+  body.proj .arena-grid{grid-template-columns:1fr}
+  body.proj h1{font-size:32px}
+  body.proj #stage{height:420px}
+  body.proj #hist{height:260px}
+}
+
+@media (prefers-reduced-motion: reduce){
+  #finding,#badge,.cmp-track i,.btn,input[type=range]::-webkit-slider-thumb{transition:none}
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <ellipse cx="12" cy="13.2" rx="5.1" ry="3.6" fill="#fff"/>
+          <path d="M9.4 10.2 7.2 7.6M14.6 10.2l2.2-2.6" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/>
+          <circle cx="6.6" cy="7" r="1.05" fill="#fff"/><circle cx="17.4" cy="7" r="1.05" fill="#fff"/>
+        </svg>
+      </span>
+      <span class="brand-txt">
+        <b>Science Prototype</b>
+        <i>Fig. 01 · Evolution</i>
+      </span>
+    </div>
+    <div class="nav-actions">
+      <span class="nav-chip">离线可用</span>
+      <button id="proj" class="proj-btn btn btn-ghost" aria-pressed="false" title="字和画布一起放大，适合投到幕布上">投影模式</button>
+    </div>
+  </div>
+</header>
+
+<main class="page">
+
+  <header class="hero">
+    <p class="eyebrow">演化生物学 · 自然选择</p>
+    <h1>虫子的体色，<br>是“努力”还是“被筛”？</h1>
+    <p class="lede">环境色会突然跳到对侧（+180°）。跑 60 代之后，虫群的平均体色能追上环境色多少？</p>
+    <p class="hint">跑 60 代用固定参数：选择压 60% · 突变率 5% · 环境 120° → 300°（0% 没追上，100% 完全追平）；也可以拖下方滑块自己推，一次一代。</p>
+    <div class="meta-row">
+      <span class="meta"><i>代数</i><b>60</b></span>
+      <span class="meta"><i>个体</i><b>80</b></span>
+      <span class="meta"><i>选择压</i><b>60%</b></span>
+      <span class="meta"><i>突变率</i><b>5%</b></span>
+      <span class="meta-note">固定参数 · 也可在下方自行调节</span>
+    </div>
+  </header>
+
+  <section id="guess-panel" class="panel guess-panel">
+    <div class="p-head">
+      <span class="idx">01</span>
+      <div class="p-title"><b>先猜</b><i>先押一个数，不猜不下去</i></div>
+    </div>
+    <div class="guess-row">
+      <div class="guess-main">
+        <div class="guess-label"><span>我猜追上</span><output id="guessOut">50%</output></div>
+        <input type="range" id="guess" min="0" max="100" step="1" value="50" aria-label="我猜追上多少">
+        <div class="scale"><span>0%</span><span>100%</span></div>
+      </div>
+      <button id="reveal" class="btn btn-primary btn-lg">跑 60 代</button>
+    </div>
+  </section>
+
+  <section id="hud" class="panel">
+    <div class="p-head">
+      <span class="idx">02</span>
+      <div class="p-title"><b>跑起来</b><i>一次一代，或者让它自己跑</i></div>
+    </div>
+    <div class="hud">
+      <div class="metrics">
+        <div class="metric">
+          <span class="m-k">当前代</span>
+          <span class="m-v"><b id="gen">0</b></span>
+        </div>
+        <div class="metric">
+          <span class="m-k">平均色差</span>
+          <span class="m-v"><b id="dist" class="dist">--</b><i>°</i></span>
+        </div>
+        <div class="metric">
+          <span class="m-k">环境色</span>
+          <span class="m-v chip"><i id="envDot"></i><b id="envChip">120°</b></span>
+        </div>
+      </div>
+      <div class="action-bar">
+        <button id="step" class="btn btn-primary">跑一代</button>
+        <button id="auto" class="btn btn-ghost toggle">自动繁殖：关</button>
+        <button id="jump" class="btn btn-ghost">环境突变 +180°</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="arena">
+    <div class="arena-grid">
+      <div class="stage-box">
+        <canvas id="stage" aria-label="虫群舞台：80 只虫子在环境色背景上活动"></canvas>
+        <div class="stage-top"><span class="stage-tag" id="stageTag">Gen 0 · 80 individuals</span></div>
+        <div class="stage-foot"><span>Stage</span><span id="stageEnv">环境色 120°</span></div>
+        <div id="badge" role="status" aria-live="polite">60 代后追上<b id="badgeNum">--</b></div>
+      </div>
+      <div class="hist-box">
+        <div class="hist-title">体色分布 · 0°–360° / 36 格 · 竖线 = 环境色</div>
+        <canvas id="hist" aria-label="体色分布直方图"></canvas>
+      </div>
+    </div>
+
+    <section id="result" class="panel hidden">
+      <h2 class="count-title">数一数：虫子的体色堆在直方图哪一格？</h2>
+      <div class="cmp">
+        <div class="cmp-row">
+          <span class="cmp-k">你的猜测</span>
+          <span class="cmp-track"><i id="barGuess"></i></span>
+          <b id="resultGuess">--</b>
+        </div>
+        <div class="cmp-row">
+          <span class="cmp-k">实际追上</span>
+          <span class="cmp-track"><i id="barActual" class="ok"></i></span>
+          <b id="resultActual" class="ok">--</b>
+        </div>
+      </div>
+      <p class="result-count">最后一代，离环境色 ≤30° 的虫：<b id="resultNear">--</b> / 80 只</p>
+      <div class="res-actions">
+        <button id="again" class="btn btn-primary">再玩一次（换一批虫子）</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="p-head">
+        <span class="idx">03</span>
+        <div class="p-title"><b>自己拧</b><i>改一个变量，看结论怎么跟着变</i></div>
+      </div>
+      <div class="controls-title">拖一下参数，再按「跑一代」看筛选。</div>
+      <div class="controls">
+        <div class="knob">
+          <label>环境色 <output id="envOut">120°</output></label>
+          <input type="range" id="env" min="0" max="360" step="1" value="120" aria-label="环境色">
+        </div>
+        <div class="knob">
+          <label>选择压 <output id="selOut">60%</output></label>
+          <input type="range" id="sel" min="0" max="100" step="1" value="60" aria-label="选择压">
+        </div>
+        <div class="knob">
+          <label>突变率 <output id="mutOut">5%</output></label>
+          <input type="range" id="mut" min="0" max="15" step="0.5" value="5" aria-label="突变率">
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <details id="why" class="panel">
+    <summary>为什么是这样</summary>
+    <div class="why-body">
+      <p>没有谁在努力：每只虫都不会“主动变色”。每一代里，离环境色最远的虫子先被吃掉，剩下的才有机会繁殖；子代只是在亲本色相上加了点随机突变。几代之后，活下来的自然都接近环境色——适应是被“筛”出来的，不是“想”出来的。</p>
+      <p>选择压 = 每代被吃掉的、离环境色最远的虫子的比例。压得越狠，追上越快；压到 0，就没有筛选，颜色只会随机漂。</p>
+      <p>突变率 = 子代色相偏移的标准差。它是“新颜色”的唯一来源：没有突变，环境一变，种群就被锁死，再也跟不上。</p>
+    </div>
+  </details>
+
+</main>
+
+<footer id="finding"><div class="discover">你刚发现：没有谁在努力，只有谁没被吃掉——适应是筛出来的。</div></footer>
+
+<script>
+
+(function () {
+  'use strict';
+
+  /* ---------- 常量 ---------- */
+  var POP = 80;
+  var DEFAULT_ENV = 120, DEFAULT_SEL = 60, DEFAULT_MUT = 5;
+  /* 可见性：舞台压暗层 / 虫子最小半径 / 描边 / 出生最小间距 */
+  var STAGE_SHADE = 'rgba(15, 17, 21, 0.18)';
+  var BUG_MIN_R = 7, BUG_MAX_R = 8.4;
+  var BUG_STROKE = 'rgba(15, 17, 21, 0.6)';
+  var BUG_STROKE_W = 1.5;
+  var BUG_GAP = 18;
+
+  /* ---------- 工具 ---------- */
+  function makeRng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function wrap360(h) { return ((h % 360) + 360) % 360; }
+  function circDist(a, b) {
+    var d = Math.abs(wrap360(a) - wrap360(b));
+    return d > 180 ? 360 - d : d;
+  }
+  function gaussian(rng) {
+    var u = 0, v = 0;
+    while (u === 0) u = rng();
+    while (v === 0) v = rng();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function circMean(hues) {
+    var sx = 0, sy = 0;
+    for (var i = 0; i < hues.length; i++) {
+      var r = hues[i] * Math.PI / 180;
+      sx += Math.cos(r); sy += Math.sin(r);
+    }
+    return wrap360(Math.atan2(sy, sx) * 180 / Math.PI);
+  }
+  function initPopulation(n, rng) {
+    var pop = [];
+    for (var i = 0; i < n; i++) pop.push(rng() * 360);
+    return pop;
+  }
+  function runGen(pop, env, selP, mutStd, rng) {
+    var n = pop.length;
+    var order = pop.map(function (hue) { return { hue: hue, d: circDist(hue, env) }; })
+      .sort(function (a, b) { return b.d - a.d; });
+    var kill = Math.min(n - 1, Math.round(n * selP / 100));
+    var survivors = order.slice(kill).map(function (o) { return o.hue; });
+    var next = new Array(n);
+    for (var i = 0; i < n; i++) {
+      next[i] = wrap360(survivors[i % survivors.length] + gaussian(rng) * mutStd);
+    }
+    return next;
+  }
+
+  /* ---------- 状态 ---------- */
+  var envHue = DEFAULT_ENV, selP = DEFAULT_SEL, mutStd = DEFAULT_MUT;
+  var rng = makeRng(12345);
+  var bugs = initPopulation(POP, rng);
+  var bugPos = [];
+  var posGapFloor = 0;   /* 本次出生布局能保证的最小间距 */
+  var eatenFlash = new Array(POP).fill(0);
+  var gen = 0;
+  var autoOn = false;
+  var autoTimer = 0;
+  var revealPhase = 'idle';
+  var revealTimer = 0;
+  var revealCount = 0;
+  var settleTotal = 30, jumpTotal = 60;
+  var jumpStartDist = 0;
+  var nearCount = 0;
+  var footerTimer = 0;
+  var guessValue = 50;
+
+  /* ---------- DOM ---------- */
+  var stage = document.getElementById('stage');
+  var hist = document.getElementById('hist');
+  var sctx = stage.getContext('2d');
+  var hctx = hist.getContext('2d');
+  var guessSlider = document.getElementById('guess');
+  var guessOut = document.getElementById('guessOut');
+  var revealBtn = document.getElementById('reveal');
+  var envSlider = document.getElementById('env');
+  var envOut = document.getElementById('envOut');
+  var envChip = document.getElementById('envChip');
+  var envDot = document.getElementById('envDot');
+  var selSlider = document.getElementById('sel');
+  var selOut = document.getElementById('selOut');
+  var mutSlider = document.getElementById('mut');
+  var mutOut = document.getElementById('mutOut');
+  var stepBtn = document.getElementById('step');
+  var autoBtn = document.getElementById('auto');
+  var jumpBtn = document.getElementById('jump');
+  var genLine = document.getElementById('gen');
+  var distOut = document.getElementById('dist');
+  var resultEl = document.getElementById('result');
+  var resultGuess = document.getElementById('resultGuess');
+  var resultActual = document.getElementById('resultActual');
+  var resultNear = document.getElementById('resultNear');
+  var finding = document.getElementById('finding');
+  var arena = document.getElementById('arena');
+  var guessPanel = document.getElementById('guess-panel');
+  var badge = document.getElementById('badge');
+  var badgeNum = document.getElementById('badgeNum');
+  var againBtn = document.getElementById('again');
+  var projBtn = document.getElementById('proj');
+
+  var dpr = 1;
+  var histDirty = true;   /* 直方图只在种群/环境/尺寸变化时重绘，不再每帧重画 */
+
+  var stageEnv = document.getElementById('stageEnv');
+  var stageTag = document.getElementById('stageTag');
+  var barGuess = document.getElementById('barGuess');
+  var barActual = document.getElementById('barActual');
+
+  /* 滑块轨道按当前值填充：比默认灰色长条精致得多 */
+  function paintRange(el) {
+    if (!el) return;
+    var min = Number(el.min || 0), max = Number(el.max || 100);
+    var p = max > min ? (Number(el.value) - min) / (max - min) * 100 : 0;
+    el.style.setProperty('--p', Math.max(0, Math.min(100, p)).toFixed(2) + '%');
+  }
+  function paintAllRanges() {
+    paintRange(guessSlider); paintRange(envSlider);
+    paintRange(selSlider); paintRange(mutSlider);
+  }
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    if (sw > 0 && sh > 0) {
+      stage.width = Math.round(sw * dpr);
+      stage.height = Math.round(sh * dpr);
+    }
+    var hw = hist.clientWidth, hh = hist.clientHeight;
+    if (hw > 0 && hh > 0) {
+      hist.width = Math.round(hw * dpr);
+      hist.height = Math.round(hh * dpr);
+    }
+    histDirty = true;
+  }
+
+  function initPositions() {
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    bugPos = [];
+    var pad = 12;
+    var w = Math.max(1, sw - pad * 2), h = Math.max(1, sh - pad * 2);
+    var cell = BUG_GAP + 4, jitter = 2;   /* 22 - 2*2 = 18px：抖动后仍满足最小间距 */
+    var cols = Math.max(1, Math.floor(w / cell));
+    var rows = Math.max(1, Math.floor(h / cell));
+    while (cols * rows < POP && cell > BUG_GAP - 4) {
+      cell -= 2; jitter = 1;
+      cols = Math.max(1, Math.floor(w / cell));
+      rows = Math.max(1, Math.floor(h / cell));
+    }
+    var cells = [], c;
+    for (c = 0; c < cols * rows; c++) cells.push(c);
+    for (var s = cells.length - 1; s > 0; s--) {
+      var k = Math.floor(rng() * (s + 1));
+      var tmp = cells[s]; cells[s] = cells[k]; cells[k] = tmp;
+    }
+    posGapFloor = cells.length >= POP ? cell - jitter * 2 : 0;
+    for (var i = 0; i < POP; i++) {
+      var idx = cells.length >= POP ? cells[i] : Math.floor(rng() * cells.length);
+      var gx = pad + (idx % cols) * cell + cell / 2 + (rng() - 0.5) * jitter * 2;
+      var gy = pad + Math.floor(idx / cols) * cell + cell / 2 + (rng() - 0.5) * jitter * 2;
+      bugPos.push({
+        x: Math.min(sw - pad, Math.max(pad, gx)),
+        y: Math.min(sh - pad, Math.max(pad, gy)),
+        angle: rng() * Math.PI * 2,
+        speed: 16 + rng() * 10,
+        size: BUG_MIN_R + rng() * (BUG_MAX_R - BUG_MIN_R)
+      });
+    }
+  }
+
+  function updateBugs(dt) {
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    if (sw <= 0 || sh <= 0) return;
+    for (var i = 0; i < bugPos.length; i++) {
+      var p = bugPos[i];
+      p.angle += (rng() - 0.5) * 7 * dt;
+      p.x += Math.cos(p.angle) * p.speed * dt;
+      p.y += Math.sin(p.angle) * p.speed * dt;
+      var r = p.size + 4;
+      if (p.x < r) { p.x = r; p.angle = Math.PI - p.angle; }
+      else if (p.x > sw - r) { p.x = sw - r; p.angle = Math.PI - p.angle; }
+      if (p.y < r) { p.y = r; p.angle = -p.angle; }
+      else if (p.y > sh - r) { p.y = sh - r; p.angle = -p.angle; }
+    }
+    for (var j = 0; j < eatenFlash.length; j++) if (eatenFlash[j] > 0) eatenFlash[j] -= dt;
+  }
+
+  function drawBug(ctx, x, y, hue, size, angle, eaten) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    /* 足：深色，勾出轮廓 */
+    ctx.strokeStyle = BUG_STROKE;
+    ctx.lineWidth = BUG_STROKE_W;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(size * 0.55, 0);
+    ctx.lineTo(size * 1.32, -size * 0.6);
+    ctx.moveTo(size * 0.55, 0);
+    ctx.lineTo(size * 1.32, size * 0.6);
+    ctx.stroke();
+    /* 身体：体色填充 + 1.5px 深色描边，任何环境色上都能看清 */
+    ctx.beginPath();
+    ctx.ellipse(0, 0, size, size * 0.62, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'hsl(' + hue + ', 55%, 50%)';
+    ctx.shadowColor = 'rgba(11, 18, 32, 0.22)';
+    ctx.shadowBlur = 3;
+    ctx.shadowOffsetY = 1;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = BUG_STROKE;
+    ctx.lineWidth = BUG_STROKE_W;
+    ctx.stroke();
+    /* 被吃掉的个体补一圈红环（0.45s 闪一下） */
+    if (eaten) {
+      ctx.strokeStyle = '#B4472E';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, size + 2.5, size * 0.62 + 2.5, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawStage() {
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    if (sw <= 0 || sh <= 0) return;
+    sctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sctx.fillStyle = 'hsl(' + envHue + ', 50%, 42%)';
+    sctx.fillRect(0, 0, sw, sh);
+    /* 压一层暗色：300° 品红整块不再刺眼 */
+    sctx.fillStyle = STAGE_SHADE;
+    sctx.fillRect(0, 0, sw, sh);
+    /* 上下极淡的明暗：画布有纵深，不再是纯色块 */
+    var vg = sctx.createLinearGradient(0, 0, 0, sh);
+    vg.addColorStop(0, 'rgba(255,255,255,.10)');
+    vg.addColorStop(.42, 'rgba(255,255,255,0)');
+    vg.addColorStop(1, 'rgba(11,18,32,.14)');
+    sctx.fillStyle = vg;
+    sctx.fillRect(0, 0, sw, sh);
+    for (var i = 0; i < bugs.length; i++) {
+      var p = bugPos[i];
+      if (p) drawBug(sctx, p.x, p.y, bugs[i], p.size, p.angle, eatenFlash[i] > 0);
+    }
+  }
+
+  function drawHist() {
+    if (!histDirty) return;
+    var hw = hist.clientWidth, hh = hist.clientHeight;
+    if (hw <= 0 || hh <= 0) return;
+    hctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    hctx.clearRect(0, 0, hw, hh);
+    var padL = 30, padR = 10, padT = 26, padB = 24;
+    var plotW = hw - padL - padR, plotH = hh - padT - padB;
+    var B = 36;
+    var counts = new Array(B).fill(0);
+    for (var i = 0; i < bugs.length; i++) counts[Math.floor(bugs[i] / 10) % B]++;
+    var bw = plotW / B;
+    var maxC = 1;
+    for (var m0 = 0; m0 < B; m0++) { if (counts[m0] > maxC) maxC = counts[m0]; }
+    var barK = (plotH * 0.92) / maxC;
+
+    /* 水平参考线：柱高有刻度可比，不再是一排孤立的柱子 */
+    hctx.strokeStyle = '#EDF0F4';
+    hctx.lineWidth = 1;
+    for (var g = 1; g <= 3; g++) {
+      var gy = Math.round(padT + plotH - (plotH * g) / 3) + 0.5;
+      hctx.beginPath(); hctx.moveTo(padL, gy); hctx.lineTo(padL + plotW, gy); hctx.stroke();
+    }
+    /* 基线 */
+    hctx.strokeStyle = '#D5DAE2';
+    hctx.beginPath();
+    hctx.moveTo(padL, padT + plotH + 0.5);
+    hctx.lineTo(padL + plotW, padT + plotH + 0.5);
+    hctx.stroke();
+
+    /* 柱：留缝 + 顶部圆角 */
+    hctx.fillStyle = '#1F3A5F';
+    for (var b = 0; b < B; b++) {
+      var c = counts[b];
+      if (!c) continue;
+      var bh = Math.max(2, c * barK);
+      var bx = padL + b * bw + bw * 0.16;
+      var bwd = Math.max(2, bw * 0.68);
+      hctx.beginPath();
+      if (hctx.roundRect) hctx.roundRect(bx, padT + plotH - bh, bwd, bh, [2, 2, 0, 0]);
+      else hctx.rect(bx, padT + plotH - bh, bwd, bh);
+      hctx.fill();
+    }
+
+    /* 环境色：细虚线 + 顶部深色胶囊标签 */
+    var ex = padL + (wrap360(envHue) / 360) * plotW;
+    hctx.save();
+    hctx.strokeStyle = 'rgba(11,18,32,.5)';
+    hctx.lineWidth = 1;
+    hctx.setLineDash([4, 4]);
+    hctx.beginPath();
+    hctx.moveTo(ex, padT - 6);
+    hctx.lineTo(ex, padT + plotH);
+    hctx.stroke();
+    hctx.restore();
+
+    var lab = '环境 ' + Math.round(wrap360(envHue)) + '°';
+    hctx.font = '600 10px "SF Mono","Cascadia Mono",Consolas,monospace';
+    hctx.textAlign = 'left';
+    hctx.textBaseline = 'alphabetic';
+    var tw = hctx.measureText(lab).width;
+    var px = Math.min(Math.max(ex, padL + tw / 2 + 8), padL + plotW - tw / 2 - 8);
+    hctx.fillStyle = '#0B1220';
+    hctx.beginPath();
+    if (hctx.roundRect) hctx.roundRect(px - tw / 2 - 7, 3, tw + 14, 18, 9);
+    else hctx.rect(px - tw / 2 - 7, 3, tw + 14, 18);
+    hctx.fill();
+    hctx.fillStyle = '#FFFFFF';
+    hctx.textAlign = 'center';
+    hctx.textBaseline = 'middle';
+    hctx.fillText(lab, px, 12.5);
+
+    /* 刻度 */
+    hctx.fillStyle = '#98A1AE';
+    hctx.font = '10px "SF Mono","Cascadia Mono",Consolas,monospace';
+    hctx.textBaseline = 'alphabetic';
+    hctx.fillText('0°', padL, hh - 7);
+    hctx.fillText('180°', padL + plotW / 2, hh - 7);
+    hctx.fillText('360°', padL + plotW, hh - 7);
+    hctx.textAlign = 'right';
+    hctx.fillText(String(maxC), padL - 8, padT + 9);
+    hctx.textAlign = 'left';
+    histDirty = false;
+  }
+
+  function stepGeneration() {
+    var n = bugs.length;
+    var order = bugs.map(function (hue, i) { return { hue: hue, i: i, d: circDist(hue, envHue) }; })
+      .sort(function (a, b) { return b.d - a.d; });
+    var kill = Math.min(n - 1, Math.round(n * selP / 100));
+    var survivors = order.slice(kill).map(function (o) { return o.hue; });
+    for (var k = 0; k < kill; k++) eatenFlash[order[k].i] = 0.45;
+    for (var i = 0; i < n; i++) bugs[i] = wrap360(survivors[i % survivors.length] + gaussian(rng) * mutStd);
+    gen++;
+    nearCount = bugs.filter(function (h) { return circDist(h, envHue) <= 30; }).length;
+    updateGenLine();
+    histDirty = true;
+  }
+
+  function updateGenLine() {
+    var d = circDist(circMean(bugs), envHue);
+    genLine.textContent = String(gen);
+    distOut.textContent = d.toFixed(1);
+    if (stageTag) stageTag.textContent = 'Gen ' + gen + ' · ' + POP + ' individuals';
+  }
+
+  function setEnv(v) {
+    envHue = wrap360(v);
+    envSlider.value = envHue;
+    envOut.textContent = envHue + '°';
+    if (envChip) envChip.textContent = envHue + '°';
+    if (envDot) envDot.style.background = 'hsl(' + envHue + ', 50%, 42%)';
+    if (stageEnv) stageEnv.textContent = '环境色 ' + envHue + '°';
+    paintRange(envSlider);
+    histDirty = true;
+  }
+  function setSel(v) { selP = v; selOut.textContent = v + '%'; paintRange(selSlider); }
+  function setMut(v) {
+    mutStd = v;
+    mutOut.textContent = (mutStd % 1 ? mutStd.toFixed(1) : String(mutStd)) + '%';
+    paintRange(mutSlider);
+  }
+
+  function startReveal() {
+    if (revealPhase === 'settle' || revealPhase === 'jump') return;
+    guessValue = Number(guessSlider.value);
+    rng = makeRng(12345);
+    envHue = DEFAULT_ENV; selP = DEFAULT_SEL; mutStd = DEFAULT_MUT;
+    setEnv(envHue); setSel(selP); setMut(mutStd);
+    bugs = initPopulation(POP, rng);
+    eatenFlash = new Array(POP).fill(0);
+    gen = 0;
+    nearCount = bugs.filter(function (h) { return circDist(h, envHue) <= 30; }).length;
+    guessPanel.classList.add('hidden');
+    resultEl.classList.add('hidden');
+    arena.classList.remove('hidden');
+    resize();
+    initPositions();
+    /* 固定随机流：窗口大小只影响虫子站位，不影响演化结果 */
+    rng = makeRng(12345);
+    revealPhase = 'settle';
+    setBusy(true);
+    revealCount = 0;
+    revealTimer = 0;
+    footerTimer = 0;
+    finding.classList.remove('show');
+    badge.classList.remove('show');
+    updateGenLine();
+    histDirty = true;
+  }
+
+  function finishReveal() {
+    var endDist = circDist(circMean(bugs), envHue);
+    var catchUp = jumpStartDist > 0 ? (1 - endDist / jumpStartDist) * 100 : 100;
+    catchUp = Math.max(0, Math.min(100, catchUp));
+    resultGuess.textContent = guessValue + '%';
+    resultActual.textContent = Math.round(catchUp) + '%';
+    resultNear.textContent = String(nearCount);
+    if (barGuess) barGuess.style.width = guessValue + '%';
+    if (barActual) barActual.style.width = Math.round(catchUp) + '%';
+    resultEl.classList.remove('hidden');
+    badgeNum.textContent = Math.round(catchUp) + '%';
+    badge.classList.add('show');
+    setBusy(false);
+    histDirty = true;
+    /* 手机上结果面板在画布下面，跑完直接把镜头带过去，不用自己找 */
+    if (resultEl.getBoundingClientRect().top > window.innerHeight * 0.82) {
+      resultEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  function updateAutoBtn() {
+    autoBtn.textContent = autoOn ? '自动繁殖：开' : '自动繁殖：关';
+    if (autoOn) autoBtn.classList.add('on'); else autoBtn.classList.remove('on');
+  }
+
+  /* 90 代自动演示期间锁住手动控件，避免"点了没反应" */
+  var busyEls = [stepBtn, autoBtn, jumpBtn, envSlider, selSlider, mutSlider, revealBtn, guessSlider];
+  function setBusy(b) {
+    for (var i = 0; i < busyEls.length; i++) { if (busyEls[i]) busyEls[i].disabled = !!b; }
+  }
+
+  /* ---------- 事件 ---------- */
+  guessSlider.addEventListener('input', function () {
+    guessOut.textContent = guessSlider.value + '%';
+    paintRange(guessSlider);
+  });
+  revealBtn.addEventListener('click', startReveal);
+
+  envSlider.addEventListener('input', function () {
+    if (revealPhase === 'settle' || revealPhase === 'jump') return;
+    setEnv(Number(envSlider.value));
+  });
+  selSlider.addEventListener('input', function () {
+    if (revealPhase === 'settle' || revealPhase === 'jump') return;
+    selP = Number(selSlider.value);
+    selOut.textContent = selP + '%';
+    paintRange(selSlider);
+  });
+  mutSlider.addEventListener('input', function () {
+    if (revealPhase === 'settle' || revealPhase === 'jump') return;
+    mutStd = Number(mutSlider.value);
+    mutOut.textContent = (mutStd % 1 ? mutStd.toFixed(1) : String(mutStd)) + '%';
+    paintRange(mutSlider);
+  });
+  stepBtn.addEventListener('click', function () {
+    if (revealPhase === 'settle' || revealPhase === 'jump') return;
+    if (arena.classList.contains('hidden')) return;
+    stepGeneration();
+  });
+  autoBtn.addEventListener('click', function () {
+    if (revealPhase === 'settle' || revealPhase === 'jump') return;
+    if (arena.classList.contains('hidden')) return;
+    autoOn = !autoOn;
+    updateAutoBtn();
+  });
+  jumpBtn.addEventListener('click', function () {
+    if (revealPhase === 'settle' || revealPhase === 'jump') return;
+    if (arena.classList.contains('hidden')) return;
+    envHue = wrap360(envHue + 180);
+    setEnv(envHue);
+  });
+
+  /* ---------- 重开一局 / 投影模式 ---------- */
+  function resetRun(fresh) {
+    revealPhase = 'idle'; revealTimer = 0; revealCount = 0;
+    footerTimer = 0; jumpStartDist = 0; autoOn = false;
+    updateAutoBtn(); setBusy(false);
+    rng = makeRng(fresh ? (((Date.now() & 0x7fffffff) ^ 0x9E3779B9) >>> 0) : 12345);
+    bugs = initPopulation(POP, rng);
+    eatenFlash = new Array(POP).fill(0);
+    gen = 0; nearCount = 0;
+    setEnv(DEFAULT_ENV); setSel(DEFAULT_SEL); setMut(DEFAULT_MUT);
+    selSlider.value = String(DEFAULT_SEL);
+    mutSlider.value = String(DEFAULT_MUT);
+    guessSlider.value = '50'; guessOut.textContent = '50%';
+    resize(); initPositions(); updateGenLine();
+    guessPanel.classList.remove('hidden');
+    resultEl.classList.add('hidden');
+    if (barGuess) barGuess.style.width = '0%';
+    if (barActual) barActual.style.width = '0%';
+    badge.classList.remove('show');
+    finding.classList.remove('show');
+    histDirty = true;
+  }
+
+  againBtn.addEventListener('click', function () {
+    resetRun(true);
+    guessPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+
+  projBtn.addEventListener('click', function () {
+    var on = document.body.classList.toggle('proj');
+    projBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    projBtn.textContent = on ? '投影模式：开' : '投影模式';
+    requestAnimationFrame(function () { resize(); histDirty = true; });
+  });
+
+  window.addEventListener('resize', function () {
+    resize();
+    var sw = stage.clientWidth, sh = stage.clientHeight;
+    for (var i = 0; i < bugPos.length; i++) {
+      var p = bugPos[i];
+      var r = p.size + 4;
+      if (sw > 0 && p.x > sw - r) p.x = sw - r;
+      if (sh > 0 && p.y > sh - r) p.y = sh - r;
+    }
+  });
+
+  /* ---------- 主循环 ---------- */
+  var last = 0;
+  function loop(t) {
+    requestAnimationFrame(loop);
+    if (last === 0) last = t;
+    var dt = (t - last) / 1000;
+    last = t;
+    if (dt > 0.1) dt = 0.1;
+    if (document.hidden) return;
+    if (!bootSnap) captureBootSnapshot();
+
+    updateBugs(dt);
+
+    if (revealPhase === 'settle' || revealPhase === 'jump') {
+      revealTimer += dt;
+      var interval = revealPhase === 'settle' ? 0.045 : 0.07;
+      if (revealTimer >= interval) {
+        revealTimer = 0;
+        stepGeneration();
+        revealCount++;
+        if (revealPhase === 'settle' && revealCount >= settleTotal) {
+          envHue = wrap360(envHue + 180);
+          setEnv(envHue);
+          jumpStartDist = circDist(circMean(bugs), envHue);
+          revealPhase = 'jump';
+          revealCount = 0;
+        } else if (revealPhase === 'jump' && revealCount >= jumpTotal) {
+          revealPhase = 'done';
+          finishReveal();
+        }
+      }
+    } else if (autoOn) {
+      autoTimer += dt;
+      if (autoTimer >= 0.8) {
+        autoTimer -= 0.8;
+        stepGeneration();
+      }
+    }
+
+    if (revealPhase === 'done') {
+      footerTimer += dt;
+      if (footerTimer >= 1.6 && !finding.classList.contains('show')) {
+        finding.classList.add('show');
+      }
+    }
+
+    drawStage();
+    drawHist();
+  }
+
+  /* ---------- 自检 ---------- */
+  function checkConvergence() {
+    var r = makeRng(0xC0FFEE);
+    var pop = initPopulation(POP, r);
+    for (var g = 0; g < 60; g++) pop = runGen(pop, 120, 60, 5, r);
+    return circDist(circMean(pop), 120);
+  }
+
+  /* 初始化快照：只取一次，之后所有断言对着快照，与交互后的活变量无关 */
+  var bootSnap = null;
+
+  function pairMinGap() {
+    var best = Infinity;
+    for (var i = 0; i < bugPos.length; i++) {
+      for (var j = i + 1; j < bugPos.length; j++) {
+        var dx = bugPos[i].x - bugPos[j].x, dy = bugPos[i].y - bugPos[j].y;
+        var dd = Math.sqrt(dx * dx + dy * dy);
+        if (dd < best) best = dd;
+      }
+    }
+    return best === Infinity ? 0 : best;
+  }
+
+  function captureBootSnapshot() {
+    if (bootSnap) return;
+    if (stage.clientWidth <= 0 || stage.clientHeight <= 0 || !bugPos.length) return;
+    var minSize = Infinity;
+    for (var i = 0; i < bugPos.length; i++) if (bugPos[i].size < minSize) minSize = bugPos[i].size;
+    bootSnap = {
+      pop: bugs.length,
+      gen: gen,
+      env: envHue,
+      sel: selP,
+      mut: mutStd,
+      minSize: minSize === Infinity ? 0 : minSize,
+      minGap: pairMinGap(),
+      gapFloor: posGapFloor
+    };
+  }
+
+  window.__selftest = function () {
+    captureBootSnapshot();
+    var checks = [];
+    function add(name, pass, detail) { checks.push({ name: name, pass: !!pass, detail: detail }); }
+    var s = bootSnap || { pop: 0, gen: -1, env: -1, sel: -1, mut: -1, minSize: 0, minGap: 0, gapFloor: 0 };
+    var d = circDist(350, 10);
+    add('色相环距离 d(350,10)=20', d === 20, 'd=' + d);
+    add('初始化快照已建立', !!bootSnap, bootSnap ? '快照于第 ' + bootSnap.gen + ' 代' : '未建立');
+    add('快照：种群 80 只', s.pop === POP && POP === 80, '快照 ' + s.pop + ' 只');
+    add('快照：第 0 代', s.gen === 0, '第 ' + s.gen + ' 代');
+    add('快照：默认环境色 120°', s.env === 120, s.env + '°');
+    add('快照：默认选择压 60%', s.sel === 60, s.sel + '%');
+    add('快照：默认突变率 5%', s.mut === 5, s.mut + '%');
+    add('快照：虫子最小半径 ≥7px', s.minSize >= BUG_MIN_R, '最小 ' + s.minSize.toFixed(2) + 'px');
+    add('快照：出生间距 ≥18px', s.minGap >= Math.min(BUG_GAP, s.gapFloor) - 0.01, '最小 ' + s.minGap.toFixed(2) + 'px（下限 ' + s.gapFloor + 'px）');
+    add('舞台压暗层 rgba(15,17,21,0.18)', STAGE_SHADE === 'rgba(15, 17, 21, 0.18)', STAGE_SHADE);
+    add('虫子描边 1.5px 深色', BUG_STROKE_W === 1.5 && BUG_STROKE === 'rgba(15, 17, 21, 0.6)', BUG_STROKE_W + 'px ' + BUG_STROKE);
+    var conv = checkConvergence();
+    add('60 代后平均色差 < 12°', conv < 12, '平均色差 ' + conv.toFixed(2) + '°');
+    var ids = ['stage', 'hist', 'env', 'sel', 'mut', 'guess', 'guess-panel', 'reveal', 'step', 'auto', 'jump', 'finding', 'gen', 'dist', 'envChip'];
+    for (var i = 0; i < ids.length; i++) {
+      var el = document.getElementById(ids[i]);
+      add('DOM 节点 #' + ids[i], !!el, el ? '存在' : '缺失');
+    }
+    add('底部发现文案', finding.textContent.indexOf('筛出来的') >= 0, finding.textContent);
+    return { ok: checks.every(function (c) { return c.pass; }), checks: checks };
+  };
+
+  /* ---------- 启动 ---------- */
+  resize();
+  initPositions();
+  captureBootSnapshot();
+  updateAutoBtn();
+  setEnv(envHue);
+  updateGenLine();
+  paintAllRanges();
+  setBusy(false);
+  requestAnimationFrame(function (t) { last = t; requestAnimationFrame(loop); });
+})();
+
+</script>
+</body>
+</html>
